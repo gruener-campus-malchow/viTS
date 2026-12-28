@@ -1,6 +1,9 @@
 # viTS – Turniersystem für Ringen
 
 Ein Werkzeug, mit dem Wettkämpfe im Ringen vorbereitet, durchgeführt und nachbereitet werden.
+
+**Was heißt viTS?** Die Abkürzung steht für „vibedTurniermanagementSystem“, auf Englisch „vibedTournamentSystem“. Das „vibed“ ist ein Hinweis auf Vibe-Coding: Dieses Projekt wird offen mit KI entwickelt, und dazu stehen wir.
+
 Das Projekt ist in der Entwurfsphase. Hier liegt bisher ein klickbares Mockup der Formulare und Anzeigen, noch kein fertiges Programm.
 
 ## Mockup ansehen
