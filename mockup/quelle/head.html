@@ -2,6 +2,8 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Formulare Ringen-Turniersystem</title>
+<link rel="icon" type="image/svg+xml" href="lib/vits-symbol.svg">
+<script src="lib/vits-logo.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#17150f);--ink:light-dark(#1b1913,#f4f0e4);--mut:light-dark(#625d50,#b3ac9b);--line:light-dark(#d9d4c6,#454033);--soft:light-dark(#f6f3ea,#221f17);--mat:light-dark(#ffd02e,#f2c21c);--on:#1b1913;--red:#c8202f;--blue:#1650b4;--redt:light-dark(#b01826,#ff8a90);--bluet:light-dark(#1650b4,#8db8ff);--ok:light-dark(#17693a,#7ed79f)}
@@ -25,10 +27,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
 header{position:sticky;top:0;z-index:5;background:var(--mat);color:var(--on);display:flex;gap:8px;align-items:center;padding:8px max(16px,env(safe-area-inset-left))}
 header select{flex:1;background:#fff;color:#1b1913;border-color:#1b1913;font-weight:600;color-scheme:light}
 header button{background:transparent;color:var(--on);border-color:var(--on);padding:8px 12px;flex:none}
-header b{display:none;font:700 22px "Barlow Condensed",sans-serif;flex:1}
+header .klogo{display:none!important;width:44px;flex:none}header b{display:none;font:700 22px "Barlow Condensed",sans-serif;flex:1}
 nav{display:none}
 main{padding:24px 16px 72px;max-width:1080px}
-@media(min-width:1000px){header select,header .step{display:none}header b{display:block}.shell{display:grid;grid-template-columns:270px minmax(0,1fr)}
+@media(min-width:1000px){header select,header .step{display:none}header b{display:block}header .klogo{display:block!important}.shell{display:grid;grid-template-columns:270px minmax(0,1fr)}
 nav{display:block;background:var(--soft);border-right:1px solid var(--line);padding:16px 12px 40px;position:sticky;top:60px;height:calc(100vh - 60px);overflow:auto}
 nav h3{margin:18px 8px 6px;font-size:18px}nav a{display:block;padding:7px 8px;border-radius:5px;color:inherit;text-decoration:none;font-size:15px}nav a[aria-current]{background:var(--mat);color:var(--on);font-weight:600}nav a:hover{text-decoration:underline}
 main{padding:32px 36px 80px}}
@@ -68,6 +70,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.kiosk{max-width
 .chat{display:grid;gap:10px;max-width:640px}.cm{padding:10px 14px;border-radius:4px 14px 14px 14px;background:var(--soft,#f4f1e8);color:#1b1913}.cm small{color:#555}.cm.cb{border-left:5px solid #ffcd2b}
 .ued{display:grid;gap:24px}@media(min-width:1000px){.ued{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}.ued>.ub{position:sticky;top:72px;align-self:start}}.ub svg{display:block;width:100%;max-width:560px;max-height:82vh;background:#fff;box-shadow:0 0 0 1px #999,0 8px 24px #0003}.ub [data-uz]{cursor:move;touch-action:none;outline:0}.ub [data-uz] rect{fill:#1650b40a;stroke:#1650b4;stroke-width:.25;stroke-dasharray:1.2 1}.ub [data-uz].an rect,.ub [data-uz]:focus rect{fill:#ffd02e40;stroke:#c8202f;stroke-width:.6;stroke-dasharray:none}.ufl{display:flex;flex-wrap:wrap;gap:8px}.ufl button{min-height:40px;padding:4px 12px}.ehr{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:start}.ehr.dran{background:var(--mat);color:var(--on);padding:16px;border-radius:6px;border:0}.ehr.dran small{color:inherit}.ehr ol{list-style:none;margin:6px 0 0;padding:0}
 .kzl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;border-top:3px solid var(--ink);margin:18px 0 12px}.kzl>div{padding:10px 14px 10px 0}.kzl small{display:block}.kzl b{font-size:28px;white-space:nowrap}
+.slogo{width:min(100%,380px);margin-bottom:20px}.lade{width:min(100%,340px);margin-top:12px}.pbild{position:relative;container-type:inline-size;overflow:hidden;border-radius:6px}.pbild>div{position:absolute;left:55%;right:3%;top:5%;color:#f4f0e4;text-align:right}.pbild b{display:block;font:700 7cqw/1 "Barlow Condensed",sans-serif}.pbild span{display:block;font-size:2.6cqw;line-height:1.25;margin-top:1cqw}
 /* Werbung */
 .slot{container-type:inline-size;width:100%}.ban{display:flex;align-items:center;gap:3cqw;aspect-ratio:8/1;padding:0 3cqw;overflow:hidden;font-size:3.6cqw;line-height:1.15}.ban.um{flex-direction:row-reverse;justify-content:space-between}.ban span{overflow:hidden}.ban b{display:block;font:700 5cqw/1.05 "Barlow Condensed",sans-serif}
 .ban img,.ban video{height:78%;max-width:34%;object-fit:contain;flex:none}.ban.voll{padding:0}.ban.voll img,.ban.voll video{width:100%;max-width:none;height:100%;object-fit:cover}
@@ -106,7 +109,7 @@ input[type=color]{padding:4px;cursor:pointer}
 .photo{max-width:100%;max-height:300px;border-radius:6px}
 #toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;max-width:440px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:8px;font-weight:600;z-index:9}#toast:empty{display:none}
 </style></head><body>
-<header><button data-a="go" data-x="start" aria-label="Übersicht">≡</button><b>Ringen-Turniersystem</b><select id="nav" aria-label="View wählen"></select>
+<header><button data-a="go" data-x="start" aria-label="Übersicht">≡</button><vits-logo art="symbol" still class="klogo" aria-hidden="true"></vits-logo><b>Ringen-Turniersystem</b><select id="nav" aria-label="View wählen"></select>
 <button class="step" data-a="step" data-x="-1" aria-label="Vorheriger View">‹</button><button class="step" data-a="step" data-x="1" aria-label="Nächster View">›</button><button data-a="lang" id="lang">EN</button></header>
 <div class="shell"><nav id="side" aria-label="Views"></nav><main id="m"></main></div><div id="toast" role="status"></div>
 <audio id="snd" src="klaenge.mp3" preload="auto"></audio>

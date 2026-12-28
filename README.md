@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="logo/svg/logo-dunkel.svg">
+  <img src="logo/svg/logo-hell.svg" alt="Logo von viTS: eine Ringermatte als Zahnrad in einem Getriebe" width="420">
+</picture>
+
 # viTS – Turniersystem für Ringen
 
 Ein Werkzeug, mit dem Wettkämpfe im Ringen vorbereitet, durchgeführt und nachbereitet werden.
@@ -38,7 +43,8 @@ Beide sind auch aus dem Mockup verlinkt und liegen im Ordner `dokumente/`.
 | --- | --- |
 | `index.html` | Leitet zum Mockup weiter, etwa bei GitHub Pages |
 | `dokumente/` | Architektur und Regelrahmen als Webseiten |
+| `logo/` | Logo als SVG in `svg/`, bewegt als `vits-logo.js`, Bild und Film für Social Media in `social/`. Näheres in `LIESMICH.md` |
 | `mockup/index.html` | Das Mockup, zusammengesetzt aus den Quelldateien |
 | `mockup/klaenge.mp3` | Rundenklänge (Platzhalter) |
-| `mockup/lib/` | Fremde Bibliotheken und Schriften für den PDF-Export, Lizenzen in `LIZENZEN.txt` |
+| `mockup/lib/` | Fremde Bibliotheken und Schriften für den PDF-Export, Lizenzen in `LIZENZEN.txt`, dazu eigene Kopien des Logos |
 | `mockup/quelle/` | Quelldateien und `build.sh` zum Zusammensetzen |

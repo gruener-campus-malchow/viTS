@@ -72,7 +72,7 @@ async function urkDatei(f){const bytes=new Uint8Array(await f.arrayBuffer()),u=U
  else{const png=bytes[0]===0x89&&bytes[1]===0x50,jpg=bytes[0]===0xff&&bytes[1]===0xd8;if(!png&&!jpg)throw new Error('format');urkBg={art:png?'png':'jpg',bytes,bild:await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(new Blob([bytes],{type:png?'image/png':'image/jpeg'}))})}}
  u.datei=f.name}
 function urkFormat(b,h){const u=UR();if(u.neu)u.felder=urkFelder(b,h);u.b=b;u.h=h}
-async function urkPdf(liste,test){await Promise.all([lade('pdf-lib.min.js'),lade('fontkit.umd.min.js'),urkSchriften()]);
+async function urkPdf(liste,test,stand=()=>{}){let fertig=0;await Promise.all([lade('pdf-lib.min.js'),lade('fontkit.umd.min.js'),urkSchriften()]);
  const u=UR(),P=window.PDFLib,doc=await P.PDFDocument.create(),pt=x=>x/MM,F={},fehlt=new Set();doc.registerFontkit(window.fontkit);doc.setTitle(`${T('Urkunden|Certificates')} ${vals('turnier')['turnier.name']}`);doc.setCreator('Ringen-Turniersystem');
  const voll=u.druck==='voll'&&!test,noetig=new Set([...u.felder.filter(f=>f.an).map(f=>f.schrift),...(voll&&u.hg==='vorlage'?['serif','serif-fett']:[]),...(test?['schlicht']:[])]);for(const k of noetig){F[k]=await doc.embedFont(schriftBytes[k],{subset:false});F[k].z=new Set(F[k].getCharacterSet())}
  let bg=null;if(voll&&u.hg==='datei'){if(!urkBg)throw new Error('bg');bg=urkBg.art==='pdf'?(await doc.embedPdf(urkBg.bytes,[0]))[0]:urkBg.art==='png'?await doc.embedPng(urkBg.bytes):await doc.embedJpg(urkBg.bytes)}
@@ -84,7 +84,7 @@ async function urkPdf(liste,test){await Promise.all([lade('pdf-lib.min.js'),lade
   if(voll&&u.hg==='vorlage')for(const f of urkVorlage(u.b,u.h))mal(f);if(bg)s[urkBg.art==='pdf'?'drawPage':'drawImage'](bg,{x:pt(ox),y:pt(oy),width:pt(u.b),height:pt(u.h)});
   const vx=voll?0:u.dx,vy=voll?0:u.dy;
   if(test){mal({t:'r',x:.2,y:.2,b:u.b-.4,h:u.h-.4,w:.2,farbe:'#999999'},vx,vy);for(const f of u.felder.filter(f=>f.an)){mal({t:'r',x:f.x,y:f.y-f.gr*MM*.85,b:f.b,h:f.gr*MM*1.15,w:.15,farbe:'#1650b4'},vx,vy);mal({t:'l',x1:f.x,x2:f.x+f.b,y:f.y,w:.15,farbe:'#c8202f'},vx,vy)}for(let i=0;i<=100;i+=10)mal({t:'r',x:20+i,y:u.h-12,b:.01,h:i%50?3:5,w:.2,farbe:'#000000'},vx,vy);mal({t:'t',text:'Diese Strecke muss 100 mm lang sein. Sonst beim Drucken „Tatsächliche Größe“ wählen.',x:20,y:u.h-14,b:u.b-40,gr:8,schrift:'schlicht',al:'l',farbe:'#000000'},vx,vy)}
-  for(const f of urkFormen(urkDaten(e.k,e.p)))mal(f,vx,vy)}
+  for(const f of urkFormen(urkDaten(e.k,e.p)))mal(f,vx,vy);stand(++fertig/(liste.length||1));await new Promise(ok=>setTimeout(ok))}
  return{bytes:await doc.save(),fehlt:[...fehlt]}}
 async function urkSpeichern(name,bytes){const b=new Blob([bytes],{type:'application/pdf'});
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
@@ -95,9 +95,9 @@ uweg(){const u=UR();u.felder.splice(u.akt,1);u.akt=Math.max(0,u.akt-1);u.neu=fal
 umitte(){const u=UR(),f=u.felder[u.akt];f.x=+((u.b-f.b)/2).toFixed(1);u.neu=false;render()},
 ureset(){const u=UR();Object.assign(u,{b:206,h:293,hg:'vorlage',datei:'',felder:urkFelder(206,293),neu:true,akt:2});urkBg=null;render();toast('Voreinstellung wiederhergestellt|Default restored')},
 uehr(x){UR().ehr[x]=uhr();render()},uehrx(x){delete UR().ehr[x];render()},
-async updf(x){const u=UR(),l=siegListe().filter(k=>siegFrei(k)&&(x==='alle'||x==='ak:'+k.ak||x===k.id)),st=s=>{const e=$('u-stand');if(e)e.innerHTML=s?`<span class="msg" style="display:block;margin-top:12px">${s}</span>`:''};if(A.updf.an)return;A.updf.an=true;st(D('PDF wird erstellt …','Creating PDF …'));
+async updf(x){const u=UR(),l=siegListe().filter(k=>siegFrei(k)&&(x==='alle'||x==='ak:'+k.ak||x===k.id)),st=s=>{const e=$('u-stand');if(e)e.innerHTML=s?`<span class="msg" style="display:block;margin-top:12px">${s}</span>`:''};if(A.updf.an)return;A.updf.an=true;{const e=$('u-stand');if(e)e.innerHTML=`<vits-logo class="lade" art="laden" wert="0" grund="${grund()}" aria-label="${D('PDF wird erstellt','Creating PDF')}"></vits-logo><small>${D('PDF wird erstellt …','Creating PDF …')}</small>`}
  const teil=x==='test'?'Testseite':x==='alle'?'alle':x.startsWith('ak:')?x.slice(3):val(siegAk(l[0]))+'-'+l[0].t+'-'+l[0].stil,name=`Urkunden-${teil}.pdf`.replace(/[^\w.äöüÄÖÜß-]+/g,'-');
- try{const r=await urkPdf(l.flatMap(k=>siegPl(k).map(p=>({k,p}))),x==='test');await urkSpeichern(name,r.bytes);if(x!=='test')u.ex[x]=uhr();render();st(r.fehlt.length?`${D('Diese Zeichen fehlen in der Schrift und wurden nicht gedruckt','These characters are missing in the font and were not printed')}: ${esc(r.fehlt.join(' '))}`:'');toast('PDF erstellt|PDF created')}
+ try{const r=await urkPdf(l.flatMap(k=>siegPl(k).map(p=>({k,p}))),x==='test',w=>{const e=document.querySelector('#u-stand vits-logo');if(e)e.wert=w});await urkSpeichern(name,r.bytes);if(x!=='test')u.ex[x]=uhr();render();st(r.fehlt.length?`${D('Diese Zeichen fehlen in der Schrift und wurden nicht gedruckt','These characters are missing in the font and were not printed')}: ${esc(r.fehlt.join(' '))}`:'');toast('PDF erstellt|PDF created')}
  catch(e){st(e?.code==='declined'?D('Speichern abgebrochen.','Saving cancelled.'):e?.message==='bg'?D('Bitte die Datei für den Hintergrund noch einmal wählen.','Please choose the background file again.'):e?.code?D('Hier kann keine Datei gespeichert werden. Bitte die Seite direkt im Browser öffnen.','Files cannot be saved here. Please open the page directly in a browser.'):D('Das PDF konnte nicht erstellt werden.','The PDF could not be created.')+' '+esc(e?.message||''))}
  finally{A.updf.an=false}}});
 // Felder ziehen und mit den Pfeiltasten rücken
