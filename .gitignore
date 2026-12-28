@@ -1,0 +1,29 @@
+# Interne Unterlagen, Regelwerke der Verbände und Ausschreibungen: nie veröffentlichen.
+# intern/ hat ein eigenes, rein lokales git-Repository.
+/intern/
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+
+# Daten und Geheimnisse
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-wal
+*.sqlite-shm
+.env
+.env.*
+*.key
+*.pem
+
+# Werkzeuge und Betriebssystem
+/vendor/
+node_modules/
+.idea/
+.vscode/
+.claude/
+.DS_Store
+*.log
+*~

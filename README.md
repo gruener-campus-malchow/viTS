@@ -1,0 +1,29 @@
+# viTS – Turniersystem für Ringen
+
+Ein Werkzeug, mit dem Wettkämpfe im Ringen vorbereitet, durchgeführt und nachbereitet werden.
+Das Projekt ist in der Entwurfsphase. Hier liegt bisher ein klickbares Mockup der Formulare und Anzeigen, noch kein fertiges Programm.
+
+## Mockup ansehen
+
+1. Auf GitHub **Code → Download ZIP** wählen und entpacken, oder das Repository klonen.
+2. `mockup/index.html` im Browser öffnen. Eine Installation ist nicht nötig.
+
+Gut zu wissen:
+
+- Alle Personen, Vereine und Turniere im Mockup sind erfunden.
+- Eingaben werden nicht gespeichert oder verschickt. Nach dem Neuladen steht alles wieder am Anfang.
+- Die Oberfläche gibt es auf Deutsch und Englisch.
+- Urkunden lassen sich im Editor gestalten und als PDF herunterladen. Dafür muss der Ordner `mockup/lib/` neben der Seite liegen.
+- Die Klänge sind Platzhalter.
+- Die Schrift lädt der Browser von Google Fonts. Ohne Internet erscheint eine Ersatzschrift.
+- Regelwerte sind nach bestem Wissen übernommen. Verbindlich sind nur die Regelwerke der Verbände.
+
+## Aufbau
+
+| Pfad | Inhalt |
+| --- | --- |
+| `index.html` | Leitet zum Mockup weiter, etwa bei GitHub Pages |
+| `mockup/index.html` | Das Mockup, zusammengesetzt aus den Quelldateien |
+| `mockup/klaenge.mp3` | Rundenklänge (Platzhalter) |
+| `mockup/lib/` | Fremde Bibliotheken und Schriften für den PDF-Export, Lizenzen in `LIZENZEN.txt` |
+| `mockup/quelle/` | Quelldateien und `build.sh` zum Zusammensetzen |
