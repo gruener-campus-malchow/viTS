@@ -30,17 +30,15 @@ Gut zu wissen:
 - Die Schrift lädt der Browser von Google Fonts. Ohne Internet erscheint eine Ersatzschrift.
 - Regelwerte sind nach bestem Wissen übernommen. Verbindlich sind nur die Regelwerke der Verbände.
 
-## Layoutskizze
+## Drei Designs
 
-Eine klickbare Skizze für die Ansicht der Turnierleitung und des Wettkampfbüros: https://gruener-campus-malchow.github.io/viTS/layout/
+Das Mockup gibt es in drei Designs, umschaltbar oben links:
 
-Oben links lässt sich zwischen drei Designs umschalten:
+- [Modern](https://gruener-campus-malchow.github.io/viTS/mockup/?design=modern): Standard, angelehnt an LCARS, die Computeroberflächen aus Star Trek
+- [Barrierearm](https://gruener-campus-malchow.github.io/viTS/mockup/?design=barrierearm): große Schrift, starke Kontraste und weitere Hilfen
+- [Traditionell](https://gruener-campus-malchow.github.io/viTS/mockup/?design=traditionell): gleicher Aufbau ohne Verzierungen
 
-- [Modern](https://gruener-campus-malchow.github.io/viTS/layout/#modern): Standard, angelehnt an LCARS, die Computeroberflächen aus Star Trek
-- [Barrierearm](https://gruener-campus-malchow.github.io/viTS/layout/#barrierearm): große Schrift, starke Kontraste und weitere Hilfen
-- [Traditionell](https://gruener-campus-malchow.github.io/viTS/layout/#traditionell): gleicher Aufbau ohne Verzierungen
-
-In der Skizze sind Namen und Zahlen erfunden, die Knöpfe in den Abschnitten tun noch nichts. Der Aufbau ist inzwischen mit allen drei Designs im Mockup umgesetzt. Entwickelt wird zunächst mit „Modern“.
+Entwickelt wird zunächst mit „Modern“.
 
 ## Dokumente
 
@@ -55,7 +53,7 @@ Beide sind auch aus dem Mockup verlinkt und liegen im Ordner `dokumente/`.
 | --- | --- |
 | `index.html` | Leitet zum Mockup weiter, etwa bei GitHub Pages |
 | `dokumente/` | Architektur und Regelrahmen als Webseiten |
-| `layout/` | Layoutskizze für die Turnierleitung in drei Designs, Quelldateien in `quelle/`. Näheres in `LIESMICH.md` |
+| `layout/` | Leitet zum Mockup weiter, damit ältere Links auf die frühere Layoutskizze funktionieren |
 | `logo/` | Logo als SVG in `svg/`, bewegt als `vits-logo.js`, Bild und Film für Social Media in `social/`. Näheres in `LIESMICH.md` |
 | `mockup/index.html` | Das Mockup, zusammengesetzt aus den Quelldateien |
 | `mockup/klaenge.mp3` | Rundenklänge (Platzhalter) |
