@@ -24,7 +24,7 @@ Gut zu wissen:
 
 - Alle Personen, Vereine und Turniere im Mockup sind erfunden.
 - Eingaben werden nicht gespeichert oder verschickt. Nach dem Neuladen steht alles wieder am Anfang.
-- Die Oberfläche gibt es auf Deutsch und Englisch.
+- Oben links wechselt man Design und Rolle, meldet sich ab und stellt die Sprache um (Deutsch oder Englisch).
 - Urkunden lassen sich im Editor gestalten und als PDF herunterladen. Dafür muss der Ordner `mockup/lib/` neben der Seite liegen.
 - Die Klänge sind Platzhalter.
 - Die Schrift lädt der Browser von Google Fonts. Ohne Internet erscheint eine Ersatzschrift.
@@ -40,7 +40,7 @@ Oben links lässt sich zwischen drei Designs umschalten:
 - [Barrierearm](https://gruener-campus-malchow.github.io/viTS/layout/#barrierearm): große Schrift, starke Kontraste und weitere Hilfen
 - [Traditionell](https://gruener-campus-malchow.github.io/viTS/layout/#traditionell): gleicher Aufbau ohne Verzierungen
 
-Entwickelt wird zunächst mit „Modern“. Namen und Zahlen sind erfunden, die Knöpfe in den Abschnitten tun noch nichts.
+In der Skizze sind Namen und Zahlen erfunden, die Knöpfe in den Abschnitten tun noch nichts. Der Aufbau ist inzwischen mit allen drei Designs im Mockup umgesetzt. Entwickelt wird zunächst mit „Modern“.
 
 ## Dokumente
 
