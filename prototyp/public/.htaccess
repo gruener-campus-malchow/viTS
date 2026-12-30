@@ -1,0 +1,9 @@
+Require all granted
+DirectoryIndex index.php
+Options -Indexes
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Schöne Adressen für die Schnittstelle, die Seite selbst nutzt api.php?p=…
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^api/(.*)$ api.php?p=$1 [L,QSA]
+</IfModule>

@@ -9,7 +9,7 @@ Ein Werkzeug, mit dem Wettkämpfe im Ringen vorbereitet, durchgeführt und nachb
 
 **Was heißt viTS?** Die Abkürzung steht für „vibedTurniermanagementSystem“, auf Englisch „vibedTournamentSystem“. Das „vibed“ ist ein Hinweis auf Vibe-Coding: Dieses Projekt wird offen mit KI entwickelt, und dazu stehen wir.
 
-Das Projekt ist in der Entwurfsphase. Hier liegt bisher ein klickbares Mockup der Formulare und Anzeigen, noch kein fertiges Programm.
+Das Projekt ist in der Entwurfsphase. Hier liegen ein klickbares Mockup der Formulare und Anzeigen und ein erster Prototyp zum gemeinsamen Testen, noch kein fertiges Programm.
 
 ## Mockup ansehen
 
@@ -40,6 +40,12 @@ Das Mockup gibt es in drei Designs, umschaltbar oben links:
 
 Entwickelt wird zunächst mit „Modern“.
 
+## Prototyp
+
+Im Ordner `prototyp/` liegt eine erste lauffähige Fassung: ein kleines Turnier von der Auslosung bis zur Platzierung, bedient von mehreren Personen an eigenen Geräten. Nötig sind PHP ab 8.1 mit SQLite. Auf GitHub Pages läuft er nicht, weil es dort kein PHP gibt.
+
+Einrichten, Durchspielen und was noch fehlt: [prototyp/LIESMICH.md](prototyp/LIESMICH.md). Bitte nur mit erfundenen Teilnehmenden testen.
+
 ## Dokumente
 
 - [Architektur](https://gruener-campus-malchow.github.io/viTS/dokumente/architektur.html): Entwurf für Aufbau, Datenhaltung und Abläufe
@@ -59,3 +65,4 @@ Beide sind auch aus dem Mockup verlinkt und liegen im Ordner `dokumente/`.
 | `mockup/klaenge.mp3` | Rundenklänge (Platzhalter) |
 | `mockup/lib/` | Fremde Bibliotheken und Schriften für den PDF-Export, Lizenzen in `LIZENZEN.txt`, dazu eigene Kopien des Logos |
 | `mockup/quelle/` | Quelldateien und `build.sh` zum Zusammensetzen |
+| `prototyp/` | Lauffähiger Prototyp in PHP und SQLite, Anleitung in `LIESMICH.md` |

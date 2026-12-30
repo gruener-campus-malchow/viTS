@@ -1,0 +1,9 @@
+# Liegt der ganze Ordner im Webspace, führt alles nach public/. Der Rest ist von außen nicht erreichbar.
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^public/ - [L]
+RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+Require all denied
+</IfModule>

@@ -1,0 +1,32 @@
+{
+  "hinweis": "Regeln als Daten. Beim Anlegen einer Altersklasse wird der Regelsatz ins Turnier kopiert und ist dort änderbar.",
+  "wertungen": [1, 2, 4, 5],
+  "mindestpause_min": 20,
+  "siegarten": {
+    "VFA":  {"sieger": 5, "verlierer": 0, "de": "Schultersieg", "en": "Victory by fall"},
+    "VSU":  {"sieger": 4, "verlierer": 0, "verlierer_mit_punkten": 1, "de": "Technische Überlegenheit", "en": "Technical superiority"},
+    "VPO":  {"sieger": 3, "verlierer": 0, "verlierer_mit_punkten": 1, "de": "Punktsieg", "en": "Victory by points"},
+    "VIN":  {"sieger": 5, "verlierer": 0, "de": "Verletzung", "en": "Injury"},
+    "VCA":  {"sieger": 5, "verlierer": 0, "de": "Drei Verwarnungen", "en": "Three cautions"},
+    "VFO":  {"sieger": 5, "verlierer": 0, "de": "Nicht angetreten", "en": "Forfeit"},
+    "DSQ":  {"sieger": 5, "verlierer": 0, "de": "Disqualifikation", "en": "Disqualification"},
+    "2VIN": {"beide": true, "de": "Beide verletzt", "en": "Both injured"},
+    "2VFO": {"beide": true, "de": "Beide nicht angetreten", "en": "Both forfeited"},
+    "2DSQ": {"beide": true, "de": "Beide disqualifiziert", "en": "Both disqualified"}
+  },
+  "gleichstand": ["hoechste_wertungen", "wenigste_verwarnungen", "letzte_wertung"],
+  "rangkriterien_nordisch": ["siege", "platzierungspunkte", "schultersiege", "ueberlegenheitssiege", "technische_punkte", "abgegebene_punkte", "los"],
+  "nordisch_hoechstens": 5,
+  "stile": {
+    "FS": {"de": "Freistil", "en": "Freestyle", "ueberlegenheit": 10},
+    "GR": {"de": "Griechisch-römisch", "en": "Greco-Roman", "ueberlegenheit": 8},
+    "WW": {"de": "Frauenringen", "en": "Women's wrestling", "ueberlegenheit": 10}
+  },
+  "altersklassen": {
+    "U12":  {"runden": 2, "rundenzeit": 120, "pause": 30, "ueberlegenheit": 10, "gemischt": true, "gewichte": []},
+    "U14":  {"runden": 2, "rundenzeit": 120, "pause": 30, "ueberlegenheit": 10, "gewichte": {"m": [35,38,41,44,48,52,57,62,68,80], "w": [35,38,42,47,52,58,66]}},
+    "U17":  {"runden": 2, "rundenzeit": 120, "pause": 30, "gewichte": {"m": [42,45,48,51,55,60,65,71,80,92,110], "w": [40,43,46,49,53,57,61,65,69,73]}},
+    "U20":  {"runden": 2, "rundenzeit": 180, "pause": 30, "gewichte": {"FS": [57,61,65,70,74,79,86,92,97,125], "GR": [55,60,63,67,72,77,82,87,97,130], "w": [50,53,55,57,59,62,65,68,72,76]}},
+    "Männer/Frauen": {"runden": 2, "rundenzeit": 180, "pause": 30, "gewichte": {"FS": [57,61,65,70,74,79,86,92,97,125], "GR": [55,60,63,67,72,77,82,87,97,130], "w": [50,53,57,59,62,68,76]}}
+  }
+}
