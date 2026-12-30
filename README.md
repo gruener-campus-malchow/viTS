@@ -30,11 +30,17 @@ Gut zu wissen:
 - Die Schrift lädt der Browser von Google Fonts. Ohne Internet erscheint eine Ersatzschrift.
 - Regelwerte sind nach bestem Wissen übernommen. Verbindlich sind nur die Regelwerke der Verbände.
 
-## Layoutskizzen
+## Layoutskizze
 
-Drei Ideen für die Ansicht der Turnierleitung und des Wettkampfbüros: https://gruener-campus-malchow.github.io/viTS/layout/
+Eine klickbare Skizze für die Ansicht der Turnierleitung und des Wettkampfbüros: https://gruener-campus-malchow.github.io/viTS/layout/
 
-Sie sind zur Diskussion gedacht, entschieden ist noch nichts. Umgeschaltet wird unten auf der Seite. Namen und Zahlen sind erfunden, die Knöpfe auf den Unterseiten tun noch nichts.
+Oben links lässt sich zwischen drei Designs umschalten:
+
+- [Modern](https://gruener-campus-malchow.github.io/viTS/layout/#modern): Standard, angelehnt an LCARS, die Computeroberflächen aus Star Trek
+- [Barrierearm](https://gruener-campus-malchow.github.io/viTS/layout/#barrierearm): große Schrift, starke Kontraste und weitere Hilfen
+- [Traditionell](https://gruener-campus-malchow.github.io/viTS/layout/#traditionell): gleicher Aufbau ohne Verzierungen
+
+Entwickelt wird zunächst mit „Modern“. Namen und Zahlen sind erfunden, die Knöpfe in den Abschnitten tun noch nichts.
 
 ## Dokumente
 
@@ -49,7 +55,7 @@ Beide sind auch aus dem Mockup verlinkt und liegen im Ordner `dokumente/`.
 | --- | --- |
 | `index.html` | Leitet zum Mockup weiter, etwa bei GitHub Pages |
 | `dokumente/` | Architektur und Regelrahmen als Webseiten |
-| `layout/` | Layoutskizzen für die Turnierleitung, Quelldateien in `quelle/`. Näheres in `LIESMICH.md` |
+| `layout/` | Layoutskizze für die Turnierleitung in drei Designs, Quelldateien in `quelle/`. Näheres in `LIESMICH.md` |
 | `logo/` | Logo als SVG in `svg/`, bewegt als `vits-logo.js`, Bild und Film für Social Media in `social/`. Näheres in `LIESMICH.md` |
 | `mockup/index.html` | Das Mockup, zusammengesetzt aus den Quelldateien |
 | `mockup/klaenge.mp3` | Rundenklänge (Platzhalter) |
