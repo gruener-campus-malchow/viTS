@@ -1,0 +1,3 @@
+const fs=require('fs'),q=fs.readFileSync(__dirname+'/quelle.html','utf8'),o={podest:'<path d="M9 21V8h6v13"/><path d="M9 13H3v8"/><path d="M15 15h6v6"/><path d="M2 21h20"/>',pfeife:'<circle cx="9" cy="14" r="6"/><circle cx="9" cy="14" r="1.5"/><path d="M9 8h12v4h-6.3"/><path d="M8 5V3M12 5l1-2M4 6 3 4"/>'};
+for(const [,n] of q.matchAll(/^\['[a-z]+',\d,'[^']+','([a-z-]+)'/gm))o[n]??=fs.readFileSync(`${__dirname}/dl/package/icons/${n}.svg`,'utf8').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g,'').replace(/\s+/g,' ').trim();
+fs.writeFileSync(__dirname+'/../index.html',q.replace('/*IC*/',()=>JSON.stringify(o)));console.log(Object.keys(o).length)
