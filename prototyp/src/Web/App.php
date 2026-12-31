@@ -80,7 +80,7 @@ final class App
                 if ($this->ich['rolle'] !== null) Handlungen::ab('recht', 'Das geht nur mit deinem eigenen Gerät.', 'Only possible from your own device.', 403);
                 $this->k->los('DELETE FROM sitzung WHERE id = ? AND konto = ?', [(string)($d['id'] ?? ''), $this->ich['konto']]);
                 return [];
-            case 'GET server': $this->verwaltung();
+            case 'GET server': $this->adminrecht();
                 $s = $this->konfig['smtp'];
                 return ['adresse' => $this->konfig['adresse'], 'vermutet' => $this->adresse(), 'smtp' => ['passwort' => '', 'passwort_da' => ($s['passwort'] ?? '') !== ''] + $s];
             case 'POST server': return $this->serverSpeichern($d);
@@ -124,10 +124,11 @@ final class App
         if (!$this->ich) Handlungen::ab('anmelden', 'Bitte zuerst anmelden.', 'Please sign in first.', 401);
     }
 
-    private function verwaltung(): void
+    /** Neue Turniere, Server und Postfach: das Einrichtungskonto und jede Turnierleitung. Die Oberfläche zeigt das nur im Admin-Modus. */
+    private function adminrecht(): void
     {
         $this->anmeldung();
-        if (!$this->ich['verwaltung']) Handlungen::ab('recht', 'Dafür fehlt dir das Recht.', 'You do not have permission for this.', 403);
+        if (!$this->werBinIch()['ich']['admin']) Handlungen::ab('recht', 'Das darf nur die Turnierleitung.', 'Only the tournament office may do this.', 403);
     }
 
     private function werBinIch(): array
@@ -143,7 +144,8 @@ final class App
             if ($r = $this->rollen($x['pfad'], $this->protokoll($x['pfad'])->zustand())) $t[] = $x + ['rollen' => $r];
         }
         $i = $this->ich;
-        return ['ich' => ['konto' => $i['konto'], 'name' => $i['name'], 'sprache' => $i['sprache'], 'verwaltung' => $i['verwaltung'], 'rolle' => $i['rolle'], 'turnier' => $i['turnier'], 'matte' => $i['matte']],
+        $admin = $i['verwaltung'] || array_filter($t, fn($x) => in_array('turnierleitung', $x['rollen'], true));
+        return ['ich' => ['admin' => (bool)$admin, 'konto' => $i['konto'], 'name' => $i['name'], 'sprache' => $i['sprache'], 'verwaltung' => $i['verwaltung'], 'rolle' => $i['rolle'], 'turnier' => $i['turnier'], 'matte' => $i['matte']],
             'turniere' => $t, 'postfach' => (new Post($this->k, $this->konfig['smtp']))->echt(), 'regeln' => self::regeln()];
     }
 
@@ -256,7 +258,7 @@ final class App
 
     private function serverSpeichern(array $d): array
     {
-        $this->verwaltung();
+        $this->adminrecht();
         $a = rtrim(Handlungen::text($d['adresse'] ?? '', 200, 'Adresse', false), '/');
         if ($a !== '' && (!preg_match('~^https?://[^\s?#]+$~', $a) || !filter_var($a, FILTER_VALIDATE_URL))) Handlungen::ab('eingabe', 'Die Adresse muss mit https:// oder http:// beginnen.', 'The address must start with https:// or http://.');
         $s = (array)($d['smtp'] ?? []);
@@ -268,8 +270,12 @@ final class App
             $neu = ['host' => $host, 'port' => Handlungen::zahl($s['port'] ?? 465, 1, 65535), 'sicherheit' => $art, 'benutzer' => Handlungen::text($s['benutzer'] ?? '', 200, 'Benutzer', false),
                 'absender' => self::email($s['absender'] ?? ''), 'absender_name' => Handlungen::text($s['absender_name'] ?? '', 80, 'Absender', false)];
             $alt = $this->konfig['smtp'];
-            // Leeres Feld behält das gespeicherte Passwort, aber nur für denselben Server
-            $neu['passwort'] = ($s['passwort'] ?? '') !== '' ? (string)$s['passwort'] : (($alt['host'] ?? '') === $host ? $alt['passwort'] ?? '' : '');
+            // Leeres Feld behält das gespeicherte Passwort, aber nur für denselben Weg. Sonst ließe es sich an einen fremden Server umleiten.
+            $neu['passwort'] = (string)($s['passwort'] ?? '');
+            if ($neu['passwort'] === '' && $neu['benutzer'] !== '' && ($alt['passwort'] ?? '') !== '') {
+                foreach (['host', 'port', 'sicherheit', 'benutzer'] as $f) if ($neu[$f] !== $alt[$f]) Handlungen::ab('passwort', 'Server oder Benutzer sind neu. Bitte auch das Passwort neu eingeben.', 'Server or user changed. Please enter the password again.');
+                $neu['passwort'] = $alt['passwort'];
+            }
         }
         Konfig::schreiben(['adresse' => $a, 'smtp' => $neu] + $this->konfig);
         return [];
@@ -277,7 +283,7 @@ final class App
 
     private function testmail(): array
     {
-        $this->verwaltung();
+        $this->adminrecht();
         $b = $this->ich['sprache'] === 'en' ? ['viTS test message', 'This message confirms that sending email works.'] : ['Testnachricht von viTS', 'Wenn du das liest, funktioniert der Mailversand.'];
         return (new Post($this->k, $this->konfig['smtp']))->senden(null, $this->ich['email'], $this->ich['name'], $b[0], Post::html([$b[1]], null, null, '', []), $b[1]);
     }
@@ -293,14 +299,32 @@ final class App
     /** Rollen dieses Geräts in diesem Turnier */
     private function rollen(string $pfad, array $z): array
     {
-        if (!$this->ich || ($this->ich['turnier'] !== null && $this->ich['turnier'] !== $pfad)) return [];
+        if (!$this->ich || !$this->zugang($pfad)) return [];
         $r = $z['rollen'][$this->ich['konto']] ?? [];
         return $this->ich['rolle'] === null ? $r : array_values(array_intersect($r, [$this->ich['rolle']]));
     }
 
+    /**
+     * Eine Einladung öffnet nur ihr Turnier. Dazu kommen Turniere, die dieselbe Person als Turnierleitung von dort aus angelegt hat.
+     * Alles andere bleibt zu, sonst brächte ein weitergegebener Link mehr als gedacht.
+     */
+    private function zugang(string $pfad): bool
+    {
+        $aus = $this->ich['turnier'];
+        if ($aus === null || $aus === $pfad) return true;
+        if (!in_array($this->ich['rolle'], [null, 'turnierleitung'], true)) return false;
+        for ($i = 0; $i < 50; $i++) {
+            $h = $this->k->eine('SELECT aus FROM herkunft WHERE pfad = ? AND konto = ?', [$pfad, $this->ich['konto']]);
+            if (!$h) return false;
+            if ($h['aus'] === $aus) return true;
+            $pfad = $h['aus'];
+        }
+        return false;
+    }
+
     private function turnierAnlegen(array $d): array
     {
-        $this->verwaltung();
+        $this->adminrecht();
         $name = Handlungen::text($d['name'] ?? '', 80, 'Name');
         $datum = Handlungen::datum($d['datum'] ?? '');
         $ort = Handlungen::text($d['ort'] ?? '', 80, 'Ort', false);
@@ -310,6 +334,7 @@ final class App
         $pfad = ltrim($pfad, '-');
         $r = self::regeln();
         $this->k->los('INSERT INTO turnier VALUES (?,?,?,?)', [$pfad, $name, $datum, time()]);
+        if ($this->ich['turnier'] !== null) $this->k->los('INSERT INTO herkunft VALUES (?,?,?)', [$pfad, $this->ich['konto'], $this->ich['turnier']]);
         $p = $this->protokoll($pfad);
         $ich = $this->ich['konto'];
         $jetzt = self::jetzt();
@@ -351,6 +376,9 @@ final class App
                     $namen = array_column($this->k->alle('SELECT id, name FROM konto'), 'name', 'id');
                     foreach ($z['kaempfe'] as &$k) if (!empty($k['bestaetigt_von'])) $k['bestaetigt_von'] = $namen[$k['bestaetigt_von']] ?? '?';
                     unset($k, $z['rollen']);
+                    // Geburtsdatum und Gewicht sieht nur die Turnierleitung
+                    if (!$leitung) foreach ($z['personen'] as &$q) unset($q['geburtsdatum'], $q['gewicht']);
+                    unset($q);
                     $x += ['zustand' => $z, 'rollen' => $r];
                 }
                 return $x;
@@ -366,6 +394,10 @@ final class App
                 return ['team' => $l, 'postfach' => (new Post($this->k, $this->konfig['smtp']))->echt()];
             case 'POST team/eintragen': $nur(); return $this->teamEintragen($pr, $pfad, $d);
             case 'POST team/einladen': $nur(); return $this->einladen($pr, $pfad, $z, $d);
+            case 'POST personen/vorschau': $nur();
+                // Rückfragen kommen erst beim Einlesen selbst
+                $plan = (new Handlungen($z, self::jetzt(), $z['stand'], ['gemischt', 'nicht_drb']))->listenplan($d);
+                return ['zeilen' => $plan['zeilen'], 'neue_klassen' => $plan['neue_klassen']];
             case 'GET post': $nur();
                 return ['post' => $this->k->alle('SELECT id, an, betreff, html, zustand, fehler, zeit FROM post WHERE turnier = ? ORDER BY id DESC LIMIT 100', [$pfad])];
             case 'GET protokoll': $nur();
@@ -468,7 +500,7 @@ final class App
         $o = ['stand' => $z['stand'], 'turnier' => array_intersect_key($z['turnier'], array_flip(['name', 'ort', 'datum', 'pfad', 'mindestpause'])) + ['regeln' => ['siegarten' => $z['turnier']['regeln']['siegarten']]],
             'pause' => $z['pause'], 'klassen' => $z['klassen'], 'matten' => $z['matten'], 'reihenfolge' => $z['reihenfolge'], 'ranglisten' => $z['ranglisten'] ?? []];
         $o['altersklassen'] = $z['altersklassen'];
-        foreach ($z['personen'] as $id => $p) $o['personen'][$id] = ['id' => $id, 'vorname' => $p['vorname'], 'nachname' => mb_substr($p['nachname'], 0, 1) . '.', 'verein' => $p['verein'], 'klasse' => $p['klasse'], 'status' => $p['status'] === 'aktiv' ? 'aktiv' : 'ausgeschieden'];
+        foreach ($z['personen'] as $id => $p) $o['personen'][$id] = ['id' => $id, 'vorname' => $p['vorname'], 'nachname' => $p['nachname'] === '?' ? '' : mb_substr($p['nachname'], 0, 1) . '.', 'verein' => $p['verein'], 'klasse' => $p['klasse'], 'status' => $p['status'] === 'aktiv' ? 'aktiv' : 'ausgeschieden'];
         foreach ($o['ranglisten'] as &$l) foreach ($l['plaetze'] as &$q) if ($q['platz'] === null) $q['durch'] = 'ausgeschieden';
         unset($l, $q);
         foreach ($z['kaempfe'] as $id => $k) {

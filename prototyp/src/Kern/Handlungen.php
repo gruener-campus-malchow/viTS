@@ -16,6 +16,7 @@ final class Handlungen
         'altersklassen/festlegen' => ['altersklasse', ['turnierleitung']],
         'matten/festlegen' => ['matte', ['turnierleitung']],
         'personen/melden' => ['melden', ['turnierleitung']],
+        'personen/einlesen' => ['einlesen', ['turnierleitung']],
         'personen/*/aendern' => ['personAendern', ['turnierleitung']],
         'personen/*/loeschen' => ['personLoeschen', ['turnierleitung']],
         'personen/*/ausscheiden' => ['ausscheiden', ['turnierleitung']],
@@ -58,7 +59,7 @@ final class Handlungen
         if (isset($d['mindestpause'])) {
             $neu['mindestpause'] = self::zahl($d['mindestpause'], 0, 240);
             if ($neu['mindestpause'] < 20 && $neu['mindestpause'] !== $this->z['turnier']['mindestpause']) {
-                $this->fragen('mindestpause_kurz', 'Unter 20 Minuten Pause ist nicht regelkonform (Internationale Regeln Art. 23). Zum Testen trotzdem übernehmen?', 'Less than 20 minutes of rest breaks the rules (International Rules Art. 23). Apply anyway for testing?');
+                $this->fragen('mindestpause_kurz', 'Unter 20 Minuten Regenerationszeit sind nicht regelkonform (Internationale Regeln Art. 23). Zum Testen trotzdem übernehmen?', 'Less than 20 minutes of recovery time breaks the rules (International Rules Art. 23). Apply anyway for testing?');
             }
         }
         return $neu ? [['einstellung_geaendert', $neu]] : [];
@@ -85,7 +86,7 @@ final class Handlungen
                 }
             }
         }
-        if ($g === 'x' && $name !== 'U12') $this->fragen('gemischt', 'Gemischte Starts über der U12 sind nicht DRB-konform (Jugendsportordnung § 3 Abs. 3). Trotzdem übernehmen?', 'Mixed classes above U12 do not comply with DRB rules. Apply anyway?');
+        if ($g === 'x' && empty($soll['gemischt'])) $this->fragen('gemischt', 'Gemischte Starts über der U12 sind nicht DRB-konform (Jugendsportordnung § 3 Abs. 3). Trotzdem übernehmen?', 'Mixed classes above U12 do not comply with DRB rules. Apply anyway?');
         $alt = array_filter($this->z['klassen'], fn($k) => $k['altersklasse'] === $id);
         $gk = [];
         $n = $this->z['zaehler']['g'];
@@ -129,6 +130,103 @@ final class Handlungen
         if (!is_array($liste) || count($liste) > 200) self::ab('eingabe', 'Höchstens 200 Personen auf einmal.', 'At most 200 people at once.');
         foreach ($liste as $p) $aus[] = ['person_gemeldet', ['id' => 'p' . ++$n] + $this->person((array)$p)];
         return $aus;
+    }
+
+    public function einlesen(array $d): array
+    {
+        return $this->listenplan($d)['ereignisse'];
+    }
+
+    /**
+     * Teilnahmeliste als CSV. Dient auch der Vorschau, ändert selbst nichts.
+     * zuordnung: „gewicht“ = eine Klasse je Gewicht der Liste, fehlende werden angelegt; „vorhanden“ = leichteste vorhandene Klasse, die passt.
+     * Wer schon gemeldet ist, wird ergänzt statt doppelt eingetragen.
+     */
+    public function listenplan(array $d): array
+    {
+        $zeilen = Liste::lesen(is_string($d['text'] ?? null) ? $d['text'] : '');
+        $neu = (array)($d['neu'] ?? []);
+        $a = $neu ? null : $this->finde('altersklassen', $d['altersklasse'] ?? '');
+        $klassen = $a ? array_values(array_filter($this->z['klassen'], fn($k) => $k['altersklasse'] === $a['id'])) : [];
+        $grenzen = [];
+        foreach ($klassen as $k) if (($g = Liste::grenze($k['name'])) !== null) $grenzen[(string)$g] ??= $k['id'];
+        $vorhanden = $a && ($d['zuordnung'] ?? '') === 'vorhanden';
+        $aus = [];
+        $neueKlassen = [];
+        if (!$vorhanden) {
+            // Zwischengewichte zählen zur nächsten vollen Klasse: 25,4 kg gehört in „26 kg“
+            $soll = array_unique(array_map(fn($p) => (int)ceil($p['gewicht']), array_filter($zeilen, fn($p) => $p['gewicht'] !== null)));
+            sort($soll);
+            $neueKlassen = array_values(array_filter($soll, fn($g) => !isset($grenzen[(string)$g])));
+            if (!$a && !$soll) self::ab('ohne_gewicht', 'In der Liste steht kein einziges Gewicht. Lege zuerst eine Altersklasse mit Gewichtsklassen an.', 'The list contains no weights. Add an age group with weight classes first.');
+        }
+        if ($neueKlassen) {
+            $n = $this->z['zaehler']['g'];
+            $namen = array_map(fn($g) => "$g kg", $neueKlassen);
+            if ($a) {
+                $gk = array_map(fn($k) => ['id' => $k['id'], 'name' => $k['name']], $klassen);
+                foreach ($namen as $x) $gk[] = ['id' => 'g' . ++$n, 'name' => $x];
+                usort($gk, fn($x, $y) => (Liste::grenze($x['name']) ?? INF) <=> (Liste::grenze($y['name']) ?? INF));
+                $aus[] = ['altersklasse_festgelegt', $a + ['gewichtsklassen' => $gk]];
+            } else {
+                $satz = $this->z['turnier']['regeln']['altersklassen'][$neu['vorlage'] ?? $neu['name'] ?? ''] ?? self::ab('eingabe', 'Bitte wählen, nach welchen Regeln gerungen wird.', 'Choose which rules apply.');
+                $stil = $this->z['turnier']['regeln']['stile'][$neu['stil'] ?? ''] ?? self::ab('eingabe', 'Bitte eine Stilart wählen.', 'Choose a style.');
+                $aus = $this->altersklasse(['name' => $neu['name'] ?? '', 'vorlage' => $neu['vorlage'] ?? $neu['name'], 'stil' => $neu['stil'], 'geschlecht' => $neu['geschlecht'] ?? '', 'gewichtsklassen' => $namen,
+                    'regelsatz' => (array)($neu['regelsatz'] ?? []) + $satz + ['ueberlegenheit' => $stil['ueberlegenheit']]]);
+            }
+            foreach ($aus[0][1]['gewichtsklassen'] as $k) { $klassen[] = $k; if (($g = Liste::grenze($k['name'])) !== null) $grenzen[(string)$g] ??= $k['id']; }
+        }
+        $stufen = array_map(fn($g, $id) => [(string)$g === 'INF' ? INF : (float)$g, $id], array_keys($grenzen), array_values($grenzen));
+        usort($stufen, fn($x, $y) => $x[0] <=> $y[0]);
+        $passt = function (int|float|null $kg) use ($stufen): ?string {
+            if ($kg !== null) foreach ($stufen as [$g, $id]) if ($kg <= $g) return $id;
+            return null;
+        };
+        $name = array_column($klassen, 'name', 'id') + array_column($this->z['klassen'], 'name', 'id');
+        $frei = $this->z['personen'];
+        $n = $this->z['zaehler']['p'];
+        $bericht = [];
+        foreach ($zeilen as $p) {
+            $h = $p['hinweise'];
+            $b = array_diff_key($p, ['hinweise' => 1]);
+            if (in_array('doppelt', $h, true)) { $bericht[] = $b + ['was' => 'ausgelassen', 'klasse' => null, 'hinweise' => $h]; continue; }
+            $g = $passt($p['gewicht']);
+            if ($g === null && $p['gewicht'] !== null) $h[] = 'zu_schwer';
+            $da = self::wiederfinden($frei, $p);
+            if ($da === null) {
+                $aus[] = ['person_gemeldet', ['id' => 'p' . ++$n] + $this->person(['klasse' => null] + $b)];
+                // person() kennt nur gespeicherte Klassen, die neue Klasse entsteht erst mit diesem Import
+                $aus[count($aus) - 1][1]['klasse'] = $g;
+                $bericht[] = $b + ['was' => 'neu', 'klasse' => $g === null ? null : $name[$g], 'hinweise' => $h];
+                continue;
+            }
+            unset($frei[$da['id']]);
+            // Nur Bekanntes übernehmen: ein Fragezeichen in der Liste löscht nichts
+            $mit = array_filter(['vorname' => $p['vorname'], 'nachname' => $p['nachname'], 'geburtsdatum' => $p['geburtsdatum'], 'gewicht' => $p['gewicht'], 'verein' => $p['verein']], fn($x) => $x !== null && $x !== '' && $x !== '?');
+            $anders = array_filter($mit, fn($x, $f) => $x != ($da[$f] ?? null), ARRAY_FILTER_USE_BOTH);
+            $wechsel = $g !== null && $g !== $da['klasse'] && ($da['klasse'] === null || isset($anders['gewicht']));
+            if ($wechsel && $this->kaempfeVon($da['id'])) { $wechsel = false; $h[] = 'schon_gepaart'; }
+            if ($wechsel) $anders += ['klasse' => $g, 'los' => null];
+            if ($anders) $aus[] = ['person_geaendert', ['id' => $da['id']] + $anders];
+            $k = $wechsel ? $g : $da['klasse'];
+            $bericht[] = array_intersect_key($mit + $da, $b) + $b + ['was' => $anders ? 'ergaenzt' : 'gleich', 'klasse' => $k === null ? null : $name[$k], 'hinweise' => $h];
+        }
+        return ['ereignisse' => $aus, 'zeilen' => $bericht, 'neue_klassen' => array_map(fn($g) => "$g kg", $neueKlassen)];
+    }
+
+    /** Dieselbe Person: gleicher Vorname und gleiches Geburtsdatum, der Nachname darf auf einer Seite noch fehlen. */
+    private static function wiederfinden(array $personen, array $p): ?array
+    {
+        $gleich = fn(string $a, string $b) => mb_strtolower($a) === mb_strtolower($b);
+        foreach ([false, true] as $locker) {
+            foreach ($personen as $x) {
+                if (!$gleich($x['vorname'], $p['vorname'])) continue;
+                $dx = $x['geburtsdatum'] ?? null;
+                if ($gleich($x['nachname'], $p['nachname']) && $p['nachname'] !== '?' && ($dx === $p['geburtsdatum'] || ($locker && ($dx === null || $p['geburtsdatum'] === null)))) return $x;
+                if ($locker && $dx !== null && $dx === $p['geburtsdatum'] && ($x['nachname'] === '?' || $p['nachname'] === '?')) return $x;
+            }
+        }
+        return null;
     }
 
     public function personAendern(array $d, string $id): array
@@ -225,6 +323,7 @@ final class Handlungen
         $b = $this->finde('personen', $d['blau'] ?? '');
         if ($r['id'] === $b['id']) self::ab('gleiche_person', 'Rot und Blau müssen verschiedene Personen sein.', 'Red and blue must be different people.');
         foreach ([$r, $b] as $p) if ($p['status'] !== 'aktiv') self::ab('ausgeschieden', "{$p['vorname']} {$p['nachname']} ist ausgeschieden.", "{$p['vorname']} {$p['nachname']} has withdrawn.");
+        foreach ([$r, $b] as $p) if ($p['klasse'] === null) self::ab('ohne_klasse', "{$p['vorname']} {$p['nachname']} hat noch keine Gewichtsklasse.", "{$p['vorname']} {$p['nachname']} has no weight class yet.");
         $gleich = $r['klasse'] === $b['klasse'];
         $zaehlt = (bool)($d['zaehlt'] ?? true);
         if ($zaehlt && !$gleich) self::ab('andere_klasse', 'Beide sind in verschiedenen Klassen. Das geht nur als Freundschaftskampf ohne Wertung.', 'They are in different classes. This only works as a friendly bout.');
@@ -277,7 +376,7 @@ final class Handlungen
     public function naechster(array $d): array
     {
         $n = Planung::naechster($this->z, $this->jetzt);
-        if (!$n) self::ab('kein_naechster', 'Gerade kann kein Kampf starten: keine Matte frei, Pause läuft oder Vorrunde offen.', 'No bout can start right now: no free mat, rest time, or an earlier round is open.', 409);
+        if (!$n) self::ab('kein_naechster', 'Gerade kann kein Kampf starten: keine Matte frei, Matte in Pause, Regenerationszeit läuft oder Vorrunde offen.', 'No bout can start right now: no free mat, mat on a break, recovery time, or an earlier round is open.', 409);
         // Die Person hat eine Vorschau gesehen. Passt sie nicht mehr, wird neu gezeigt statt überrascht.
         if (isset($d['kampf']) && ($d['kampf'] !== $n['kampf'] || ($d['matte'] ?? $n['matte']) !== $n['matte'])) self::ab('veraltet', 'Inzwischen ist ein anderer Kampf an der Reihe. Bitte noch einmal ansehen.', 'Another bout is next now. Please check again.', 409);
         return $this->zuordnen(['matte' => $n['matte']], $n['kampf']);
@@ -343,7 +442,7 @@ final class Handlungen
         [$art, $sieger] = $this->siegart($d);
         $e = $this->fertig($art, $sieger, $a['rot'], $a['blau']) + ['verlauf' => $verlauf, 'kampfzeit' => self::zahl($d['kampfzeit'] ?? 0, 0, 36000),
             'grund' => $a['grund'], 'verwarnungen' => $a['verwarnungen'], 'hinweise' => Wertung::hinweise($a, $art, $sieger)];
-        // Die Matte nennt, wie lange die Siegerklärung her ist. So stört eine falsch gestellte Uhr die Mindestpause nicht.
+        // Die Matte nennt, wie lange die Siegerklärung her ist. So stört eine falsch gestellte Uhr die Regenerationszeit nicht.
         $beendet = max($k['aufgerufen_um'], $this->jetzt - self::zahl($d['alter_ms'] ?? 0, 0, 86400000));
         return [['kampf_uebertragen', ['kampf' => $id, 'ergebnis' => $e, 'beendet' => $beendet]]];
     }
@@ -425,11 +524,21 @@ final class Handlungen
 
     private function person(array $d): array
     {
-        $g = $this->finde('klassen', $d['klasse'] ?? '');
+        // Ohne Klasse: gemeldet, aber noch nicht zugeteilt, etwa weil das Gewicht fehlt
+        $g = ($d['klasse'] ?? '') === '' ? ['id' => null] : $this->finde('klassen', $d['klasse']);
         $sex = $d['geschlecht'] ?? '';
         if (!in_array($sex, ['m', 'w', 'd', ''], true)) self::ab('eingabe', 'Unbekanntes Geschlecht.', 'Unknown gender.');
         return ['vorname' => self::text($d['vorname'] ?? '', 40, 'Vorname'), 'nachname' => self::text($d['nachname'] ?? '', 40, 'Nachname'),
-            'verein' => self::text($d['verein'] ?? '', 60, 'Verein', false), 'geschlecht' => $sex, 'klasse' => $g['id']];
+            'verein' => self::text($d['verein'] ?? '', 60, 'Verein', false), 'geschlecht' => $sex, 'klasse' => $g['id'],
+            'geburtsdatum' => ($d['geburtsdatum'] ?? '') === '' ? null : self::datum($d['geburtsdatum']), 'gewicht' => self::gewicht($d['gewicht'] ?? null)];
+    }
+
+    private static function gewicht(mixed $x): int|float|null
+    {
+        if ($x === null || $x === '') return null;
+        $x = is_scalar($x) ? str_replace(',', '.', trim((string)$x)) : '';
+        if (!is_numeric($x) || $x < 10 || $x > 300) self::ab('gewicht', 'Das Gewicht muss zwischen 10 und 300 kg liegen oder leer bleiben.', 'Weight must be between 10 and 300 kg or empty.');
+        return round((float)$x, 1) + 0;
     }
 
     private function kaempfeVon(string $p): array

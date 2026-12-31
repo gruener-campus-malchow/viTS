@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Regeltests ohne Web und Datenbank: php tests/kern.php
 require __DIR__ . '/../src/laden.php';
-use Vits\Kern\{Ablehnung, Auslosung, Handlungen, Planung, Rangfolge, Wertung, Zustand};
+use Vits\Kern\{Ablehnung, Auslosung, Handlungen, Liste, Planung, Rangfolge, Wertung, Zustand};
 
 $ok = $fehl = 0;
 function ist(string $was, mixed $soll, mixed $hat): void { global $ok, $fehl; if ($soll === $hat) $ok++; else { $fehl++; echo "FEHLER $was\n  soll ", json_encode($soll), "\n  ist  ", json_encode($hat), "\n"; } }
@@ -98,9 +98,9 @@ $rot = $z['kaempfe'][$k]['rot'];
 $uhr += 240000;
 ist('Ergebnis', 'ok', $tu('ergebnis', ['ladung' => 'ladung-0001', 'siegart' => 'VPO', 'sieger' => 'rot', 'kampfzeit' => 240, 'alter_ms' => 60000, 'verlauf' => [['art' => 'punkte', 'ecke' => 'rot', 'wert' => 2, 'runde' => 1, 'rest' => 200]]], $k));
 ist('Punkte aus dem Verlauf', [2, 0, 'VPO'], [$z['kaempfe'][$k]['ergebnis']['rot'], $z['kaempfe'][$k]['ergebnis']['blau'], $z['kaempfe'][$k]['ergebnis']['kuerzel']]);
-ist('Pause ab Siegerklärung', $uhr - 60000 + 1200000, Planung::freiAb($z, $rot));
+ist('Regenerationszeit ab Siegerklärung', $uhr - 60000 + 1200000, Planung::freiAb($z, $rot));
 $naechster = array_values(array_filter($z['kaempfe'], fn($x) => $x['status'] === 'geplant' && in_array($rot, [$x['rot'], $x['blau']], true)))[0]['id'];
-ist('Mindestpause hart, auch mit Zustimmung', 'mindestpause', $tu('zuordnen', ['matte' => 'm1'], $naechster, ['mindestpause', 'vorrunde']));
+ist('Regenerationszeit hart, auch mit Zustimmung', 'mindestpause', $tu('zuordnen', ['matte' => 'm1'], $naechster, ['mindestpause', 'vorrunde']));
 ist('Bestätigen', 'ok', $tu('bestaetigen', [], $k));
 ist('Doppelt bestätigen', 'status', $tu('bestaetigen', [], $k));
 ist('Berichtigen braucht Grund', 'pflichtfeld', $tu('berichtigen', ['siegart' => 'VPO', 'sieger' => 'blau', 'rot' => 0, 'blau' => 2], $k));
@@ -117,6 +117,54 @@ ist('Best of Three entschieden', [0, 'p6'], [$r['offen'], $r['plaetze'][0]['pers
 ist('Ausscheiden', 'ok', $tu('ausscheiden', ['status' => 'verletzt'], 'p1'));
 $offen = array_filter($z['kaempfe'], fn($x) => $x['status'] === 'geplant' && in_array('p1', [$x['rot'], $x['blau']], true));
 ist('Gegner gewinnen kampflos', 0, count($offen));
+
+// Teilnahmeliste als CSV
+$csv = (string)file_get_contents(__DIR__ . '/../public/vorlage-teilnahme.csv');
+$l = Liste::lesen($csv);
+ist('Alle Zeilen gelesen', 9, count($l));
+ist('Umlaute, Datum, Gewicht', ['Süßmilch', '2016-01-30', 30], [$l[3]['nachname'], $l[3]['geburtsdatum'], $l[3]['gewicht'] == 30 ? 30 : 0]);
+ist('Platzhalter', ['?', null, '', ['name_fehlt', 'gewicht_fehlt']], [$l[8]['nachname'], $l[8]['gewicht'], $l[8]['verein'], $l[8]['hinweise']]);
+$l = Liste::lesen("Vorname,Nachname,Gewicht\r\n\"Ann, Lea\",Beispiel,\"25,4 kg\"\r\n");
+ist('Andere Reihenfolge, Komma, Anführungszeichen', ['Ann, Lea', 'Beispiel', 25.4, null], [$l[0]['vorname'], $l[0]['nachname'], $l[0]['gewicht'], $l[0]['geburtsdatum']]);
+ist('Falsches Datum', ['datum_unlesbar', 'gewicht_fehlt'], Liste::lesen("Name;Vorname;Geburtsdatum\nA;B;31.02.2016")[0]['hinweise']);
+ist('Ohne Kopfzeile', 'kopfzeile', (function () { try { Liste::lesen("A;B;1.1.2016;25;C"); } catch (Ablehnung $a) { return $a->kennung; } })());
+$auftrag = ['text' => $csv, 'neu' => ['name' => 'U12', 'stil' => 'FS', 'geschlecht' => 'x']];
+$vor = count($z['personen']);
+ist('Einlesen, U12 gemischt ohne Rückfrage', 'ok', $tu('einlesen', $auftrag));
+ist('Neun Personen mehr', $vor + 9, count($z['personen']));
+$aid = array_key_last($z['altersklassen']);
+$kl = array_filter($z['klassen'], fn($k) => $k['altersklasse'] === $aid);
+$je = fn($k) => count(array_filter($z['personen'], fn($p) => $p['klasse'] === $k));
+ist('Klassen aus den Gewichten', ['27 kg' => 3, '30 kg' => 3, '34 kg' => 2], array_combine(array_column($kl, 'name'), array_map($je, array_column($kl, 'id'))));
+$stand = $z['stand'];
+$auftrag = ['text' => $csv, 'altersklasse' => $aid];
+$tu('einlesen', $auftrag);
+ist('Zweimal einlesen ändert nichts', $stand, $z['stand']);
+$auftrag['text'] = str_replace(['?;Runa;11.04.2016;1;unzugeordnet', '17.05.2016;30'], ['Torben;Runa;11.04.2016;31,5;SV Ostermoor', '17.05.2016;34'], $csv);
+ist('Ergänzte Liste', 'ok', $tu('einlesen', $auftrag));
+$runa = array_values(array_filter($z['personen'], fn($p) => $p['vorname'] === 'Runa'))[0];
+ist('Fehlendes ergänzt statt doppelt', [$vor + 9, 'Torben', 31.5, '32 kg'], [count($z['personen']), $runa['nachname'], $runa['gewicht'], $z['klassen'][$runa['klasse']]['name']]);
+ist('Klasse wechselt mit dem Gewicht', '34 kg', $z['klassen'][array_values(array_filter($z['personen'], fn($p) => $p['vorname'] === 'Nurit'))[0]['klasse']]['name']);
+ist('Klassen bleiben sortiert', ['27 kg', '30 kg', '32 kg', '34 kg'], array_map(fn($g) => $g['name'], array_values(array_filter((new Handlungen($z, 1, $z['stand']))->listenplan(['text' => "Name;Vorname;Gewicht\nX;Y;99"] + $auftrag)['ereignisse'][0][1]['gewichtsklassen'], fn($g) => $g['name'] !== '99 kg'))));
+$tu('auslosen', [], $runa['klasse']);
+$g34 = array_values(array_filter($z['klassen'], fn($k) => $k['name'] === '34 kg'))[0]['id'];
+ist('Eingelesene Klasse auslosen', 'ok', $tu('auslosen', [], $g34));
+$tu('einlesen', ['text' => str_replace('17.05.2016;34', '17.05.2016;30', $auftrag['text'])] + $auftrag);
+ist('Gepaarte behalten ihre Klasse', $g34, array_values(array_filter($z['personen'], fn($p) => $p['vorname'] === 'Nurit'))[0]['klasse']);
+$pl = (new Handlungen($z, 1, $z['stand']))->listenplan(['text' => "Name;Vorname;Gewicht\nX;Y;28\nX;Z;90", 'altersklasse' => $aid, 'zuordnung' => 'vorhanden']);
+ist('In vorhandene Klassen', ['30 kg', null, ['zu_schwer']], [$pl['zeilen'][0]['klasse'], $pl['zeilen'][1]['klasse'], $pl['zeilen'][1]['hinweise']]);
+$tu('altersklasse', ['name' => 'U14', 'stil' => 'GR', 'geschlecht' => 'w', 'gewichtsklassen' => ['+80 kg', '44 kg'], 'regelsatz' => $z['turnier']['regeln']['altersklassen']['U14'] + ['ueberlegenheit' => $z['turnier']['regeln']['stile']['GR']['ueberlegenheit']]]);
+$pl = (new Handlungen($z, 1, $z['stand']))->listenplan(['text' => "Name;Vorname;Gewicht\nX;Y;40\nX;Z;90", 'altersklasse' => array_key_last($z['altersklassen']), 'zuordnung' => 'vorhanden']);
+ist('Offene Klasse nach oben', ['44 kg', '+80 kg'], array_column($pl['zeilen'], 'klasse'));
+ist('Eigener Name beim Einlesen', 'ok', $tu('einlesen', ['text' => "Name;Vorname;Gewicht\nEigen;Ada;33", 'neu' => ['name' => 'Anfänger Montag', 'vorlage' => 'U12', 'stil' => 'FS', 'geschlecht' => 'x']]));
+ist('Name frei, Regeln aus der Vorlage', ['Anfänger Montag', 'U12', 120], [end($z['altersklassen'])['name'], end($z['altersklassen'])['vorlage'], end($z['altersklassen'])['regelsatz']['rundenzeit']]);
+$kurz = ['text' => "Name;Vorname;Gewicht\nEigen;Cleo;33", 'neu' => ['name' => 'Kurz', 'vorlage' => 'U12', 'stil' => 'FS', 'geschlecht' => 'x', 'regelsatz' => ['runden' => 2, 'rundenzeit' => 45, 'pause' => 20, 'ueberlegenheit' => 10]]];
+ist('Eigene Zeiten beim Einlesen fragen nach', 'nicht_drb', $tu('einlesen', $kurz));
+$tu('einlesen', $kurz, null, ['nicht_drb']);
+ist('Eigene Zeiten übernommen', [45, 20], [end($z['altersklassen'])['regelsatz']['rundenzeit'], end($z['altersklassen'])['regelsatz']['pause']]);
+ist('Name darf nicht fehlen', 'pflichtfeld', $tu('einlesen', ['text' => "Name;Vorname;Gewicht\nEigen;Bo;33", 'neu' => ['name' => ' ', 'vorlage' => 'U12', 'stil' => 'FS', 'geschlecht' => 'x']]));
+$tu('melden', ['vorname' => 'Ohne', 'nachname' => 'Klasse', 'klasse' => '']);
+ist('Ohne Klasse keine Paarung', 'ohne_klasse', $tu('paaren', ['rot' => array_key_last($z['personen']), 'blau' => $runa['id'], 'zaehlt' => false]));
 
 // Gleiche Regeln in PHP und JavaScript
 if (trim((string)shell_exec('command -v node'))) {

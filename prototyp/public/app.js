@@ -1,5 +1,5 @@
 // Rahmen: Anmeldung, Navigation, Abfragen beim Server
-import {S, D, $, h, api, dialog, toast, Fehler, nachHandlung, darf, mmss, jetzt, ROLLE, option, liste} from './grund.js';
+import {VERSION, S, D, $, h, api, dialog, toast, Fehler, nachHandlung, darf, mmss, jetzt, ROLLE, option, liste} from './grund.js';
 import * as V from './ansichten.js';
 import * as M from './matte.js';
 
@@ -13,6 +13,10 @@ const SEITEN = {
   team: [() => 'Team', V.teamSeite, ['turnierleitung'], V.teamLaden],
   einstellungen: [() => D('Turnier', 'Settings'), V.einstellungen, ['turnierleitung']],
 };
+// Admin-Modus: blendet Seltenes und Folgenreiches ein. Schützt vor Versehen, die Rechte prüft der Server. Endet nach 30 Minuten.
+const admin = () => !!S.ich && darfAdmin() && Date.now() < +(sessionStorage.vitsAdmin || 0);
+const darfAdmin = () => S.ich.admin || darf('turnierleitung');
+const adminHaken = () => gast || !darfAdmin() ? '' : h`<label class="adm"><input type="checkbox" data-c="admin" ${admin() ? h`checked` : ''}>${D('Admin-Modus', 'Admin mode')}</label>`;
 let seite = null, koppel = null, abfrage = null, gast = false;
 const app = $('#app');
 
@@ -22,7 +26,7 @@ function zeichnen() {
   if (a === 'tv') return zeige(M.fernseher(c));
   if (gast) return zeige(rahmen(SEITEN[seite] || SEITEN.halle, ['halle', 'ergebnisse']));
   if (!S.ich) return;
-  if (a === 'server' && S.ich.verwaltung) return zeige(rahmen([() => 'Server', V.serverSeite], sichtbar()));
+  if (a === 'server' && darfAdmin()) return zeige(rahmen([() => 'Server', V.serverSeite], sichtbar()));
   if (a === 'geraete') return zeige(rahmen([() => D('Geräte', 'Devices'), geraeteSeite], sichtbar()));
   if (!S.z) return zeige(turnierWahl());
   zeige(rahmen(SEITEN[seite], sichtbar()));
@@ -43,10 +47,10 @@ function zeige(x) {
 function rahmen([titel, inhalt], menue) {
   const hier = location.hash.slice(1), z = {gericht: S.z && !gast ? liste(S.z.kaempfe).filter(k => k.status === 'uebertragen').length : 0};
   document.title = `${titel()} · ${S.z?.turnier.name || 'viTS'}`; document.documentElement.lang = S.lang;
-  return h`<div class="rahmen"><div class="seite"><div class="kopf"><img src="symbol.svg" alt=""><div><b>${S.z?.turnier.name || 'viTS'}</b><small>${gast ? D('Zuschauen', 'Spectator') : S.ich.name + (S.ich.rolle ? `, ${ROLLE(S.ich.rolle)}` : '')}</small></div></div>
-  <nav aria-label="${D('Seiten', 'Pages')}">${menue.map(s => h`<a href="#${gast ? `t/${S.pfad}/${s}` : s}" ${hier === s || (gast && (seite || 'halle') === s) || (!gast && !['server', 'geraete'].includes(hier) && seite === s) ? h`aria-current="page"` : ''}>${SEITEN[s][0]()}${z[s] ? h`<span class="zahl">${z[s]}</span>` : ''}</a>`)}${gast ? '' : h`<a class="t" href="#geraete" ${hier === 'geraete' ? h`aria-current="page"` : ''}>${D('Geräte', 'Devices')}</a>${S.ich.verwaltung ? h`<a class="t" href="#server" ${hier === 'server' ? h`aria-current="page"` : ''}>Server</a><a class="t" href="#turniere">${D('Turniere', 'Tournaments')}</a>` : S.turniere.length > 1 ? h`<a class="t" href="#turniere">${D('Turniere', 'Tournaments')}</a>` : ''}`}</nav>
-  <div class="fuss"><button class="k" data-a="sprache">${S.lang === 'de' ? 'English' : 'Deutsch'}</button>${gast ? h`<a class="btn k" href="#">${D('Anmelden', 'Sign in')}</a>` : h`<button class="k" data-a="abmelden">${D('Abmelden', 'Sign out')}</button>`}</div></div>
-  <main>${S.netz ? '' : h`<div class="netz">${D('Keine Verbindung zum Server. Angezeigt wird der letzte bekannte Stand.', 'No connection to the server. Showing the last known state.')}</div>`}<h1>${titel()}</h1>${inhalt()}</main></div>`;
+  return h`<div class="rahmen"><div class="seite"><div class="kopf"><img src="symbol.svg" alt=""><div><b>${S.z?.turnier.name || 'viTS'}</b><small>${gast ? D('Zuschauen', 'Spectator') : S.ich.name + (S.ich.rolle ? `, ${ROLLE(S.ich.rolle)}` : '')}</small>${adminHaken()}</div></div>
+  <nav aria-label="${D('Seiten', 'Pages')}">${menue.map(s => h`<a href="#${gast ? `t/${S.pfad}/${s}` : s}" ${hier === s || (gast && (seite || 'halle') === s) || (!gast && !['server', 'geraete'].includes(hier) && seite === s) ? h`aria-current="page"` : ''}>${SEITEN[s][0]()}${z[s] ? h`<span class="zahl">${z[s]}</span>` : ''}</a>`)}${gast ? '' : h`<a class="t" href="#geraete" ${hier === 'geraete' ? h`aria-current="page"` : ''}>${D('Geräte', 'Devices')}</a>${admin() ? h`<a class="t" href="#server" ${hier === 'server' ? h`aria-current="page"` : ''}>Server</a>` : ''}${admin() || S.turniere.length > 1 ? h`<a class="t" href="#turniere">${D('Turniere', 'Tournaments')}</a>` : ''}`}</nav>
+  <div class="fuss"><button class="k" data-a="sprache">${S.lang === 'de' ? 'English' : 'Deutsch'}</button>${gast ? h`<a class="btn k" href="#">${D('Anmelden', 'Sign in')}</a>` : h`<button class="k" data-a="abmelden">${D('Abmelden', 'Sign out')}</button>`}<small>Version ${VERSION}</small></div></div>
+  <main>${S.netz ? '' : h`<div class="netz">${D('Keine Verbindung zum Server. Angezeigt wird der letzte bekannte Stand.', 'No connection to the server. Showing the last known state.')}</div>`}${!gast && admin() ? h`<div class="hin">${D('Der Admin-Modus ist an. Du kannst jetzt neue Turniere anlegen und unter „Server“ Adresse und Postfach ändern, das gilt für alle Turniere. Er endet nach 30 Minuten von selbst.', 'Admin mode is on. You can now create tournaments and change address and mailbox under "Server", which affects all tournaments. It ends by itself after 30 minutes.')}</div>` : ''}<h1>${titel()}</h1>${inhalt()}</main></div>`;
 }
 const start = x => zeige(h`<div class="start"><div class="marke"><img src="symbol.svg" alt=""><b>viTS</b><span style="margin-left:auto"><button class="l k" data-a="sprache">${S.lang === 'de' ? 'English' : 'Deutsch'}</button></span></div>${x}</div>`);
 
@@ -114,13 +118,17 @@ function geraeteSeite() {
   <h2>${D('Deine angemeldeten Geräte', 'Your signed-in devices')}</h2><table class="stapel"><tbody>${geraete.map(g => h`<tr><td>${g.geraet}</td><td>${g.dieses ? D('Dieses Gerät', 'This device') : D('Zuletzt aktiv', 'Last active') + ' ' + new Date(g.gesehen * 1000).toLocaleString(S.lang, {dateStyle: 'short', timeStyle: 'short'})}</td><td>${g.rolle ? ROLLE(g.rolle) : D('Alle Rollen', 'All roles')}${g.matte && S.z?.matten[g.matte] ? `, ${S.z.matten[g.matte].name}` : ''}</td><td>${g.dieses || S.ich.rolle ? '' : h`<button class="l k" data-a="geraetAb" data-x="${g.id}">${D('Abmelden', 'Sign out')}</button>`}</td></tr>`)}</tbody></table>`;
 }
 function turnierWahl() {
-  return h`<div class="start"><div class="marke"><img src="symbol.svg" alt=""><b>viTS</b></div><h2>${D('Turniere', 'Tournaments')}</h2>${S.turniere.map(t => h`<div class="reihe"><button data-a="turnier" data-x="${t.pfad}">${t.name}</button><small>${t.datum}, ${t.rollen.map(ROLLE).join(', ')}</small></div>`)}${S.turniere.length ? '' : h`<p>${S.ich.verwaltung ? D('Noch kein Turnier. Leg eins an, auf Wunsch mit erfundenen Beispieldaten zum Durchspielen.', 'No tournament yet. Create one, with fictional sample data if you like.') : D('Du hast gerade in keinem Turnier eine Rolle.', 'You currently have no role in any tournament.')}</p>`}<div class="reihe" style="margin-top:30px">${S.ich.verwaltung ? h`<button class="h" data-a="turnierNeu">${D('Turnier anlegen', 'Create tournament')}</button><a class="btn" href="#server">Server</a>` : ''}<a class="btn" href="#geraete">${D('Geräte', 'Devices')}</a><button class="l" data-a="abmelden">${D('Abmelden', 'Sign out')}</button></div></div>`;
+  return h`<div class="start"><div class="marke"><img src="symbol.svg" alt=""><b>viTS</b></div><div class="reihe">${adminHaken()}</div><h2>${D('Turniere', 'Tournaments')}</h2>${S.turniere.map(t => h`<div class="reihe"><button data-a="turnier" data-x="${t.pfad}">${t.name}</button><small>${t.datum}, ${t.rollen.map(ROLLE).join(', ')}</small></div>`)}${S.turniere.length ? '' : h`<p>${S.ich.verwaltung ? D('Noch kein Turnier. Leg eins an, auf Wunsch mit erfundenen Beispieldaten zum Durchspielen.', 'No tournament yet. Create one, with fictional sample data if you like.') : D('Du hast gerade in keinem Turnier eine Rolle.', 'You currently have no role in any tournament.')}</p>`}<div class="reihe" style="margin-top:30px">${admin() || (S.ich.verwaltung && !S.turniere.length) ? h`<button class="h" data-a="turnierNeu">${D('Turnier anlegen', 'Create tournament')}</button><a class="btn" href="#server">Server</a>` : ''}<a class="btn" href="#geraete">${D('Geräte', 'Devices')}</a><button class="l" data-a="abmelden">${D('Abmelden', 'Sign out')}</button></div></div>`;
 }
 
 // ---------- Aktionen ----------
 const A = {...V.A, ...M.A,
   sprache() { S.lang = localStorage.vitsLang = S.lang === 'de' ? 'en' : 'de'; if (S.ich) api('sprache', {sprache: S.lang}).catch(() => {}); app.letztes = null; weg(); },
-  async abmelden() { if (M.ausgang().length && !confirm2()) return; await api('abmelden', {}); S.ich = S.z = S.pfad = null; still(''); await los(); },
+  admin() {
+    if (admin()) delete sessionStorage.vitsAdmin; else sessionStorage.vitsAdmin = Date.now() + 18e5;
+    if (!admin() && location.hash === '#server') location.hash = ''; else zeichnen();
+  },
+  async abmelden() { if (M.ausgang().length && !confirm2()) return; await api('abmelden', {}); delete sessionStorage.vitsAdmin; S.ich = S.z = S.pfad = null; still(''); await los(); },
   turnier(p) { localStorage.vitsTurnier = p; S.pfad = p; S.z = null; seite = null; location.hash = ''; holen(); },
   async geraetAb(id) { await api('geraete/abmelden', {id}); await geraeteLaden(); },
   turnierNeu() { dialog(D('Turnier anlegen', 'Create tournament'), h`<label class="f">Name<input name="name" required maxlength="80" value="${D('Testturnier', 'Test tournament')}"></label><div class="zwei"><label class="f">${D('Ort', 'Place')}<input name="ort" maxlength="80"></label><label class="f">${D('Datum', 'Date')}<input name="datum" type="date" required value="${new Date().toLocaleDateString('sv')}"></label><label class="f">${D('Matten', 'Mats')}<input name="matten" type="number" min="1" max="12" value="2"></label></div><fieldset class="wahl"><label><input type="checkbox" name="beispiel" value="1" checked>${D('Erfundene Teilnehmende eintragen (U14, drei Gewichtsklassen)', 'Add fictional wrestlers (U14, three weight classes)')}</label></fieldset>`, {knopf: D('Anlegen', 'Create'), async tun(d) { const r = await api('turniere', {...d, matten: +d.matten}); await ichHolen(); A.turnier(r.pfad); }}); },
@@ -181,7 +189,7 @@ async function weg() {
   if (a === 'turniere') { S.pfad = S.z = seite = null; delete localStorage.vitsTurnier; await ichHolen(); return zeichnen(); }
   if (!S.pfad) { S.pfad = S.turniere.find(t => t.pfad === localStorage.vitsTurnier)?.pfad || (S.turniere.length === 1 && !S.ich.verwaltung ? S.turniere[0].pfad : null); if (S.pfad) await holen(); }
   if (a === 'geraete') { zeichnen(); return geraeteLaden(); }
-  if (a === 'server' && S.ich.verwaltung) { zeichnen(); await V.serverLaden(); return zeichnen(); }
+  if (a === 'server' && darfAdmin()) { if (!admin()) sessionStorage.vitsAdmin = Date.now() + 18e5; zeichnen(); await V.serverLaden(); return zeichnen(); }
   if (S.z) {
     const s = sichtbar();
     seite = s.includes(a) ? a : s.includes(seite) && !a ? seite : s[0];

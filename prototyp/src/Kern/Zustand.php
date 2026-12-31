@@ -33,7 +33,7 @@ final class Zustand
             case 'person_gemeldet':
                 self::zaehlen($z, 'p', $d['id']);
                 $z['personen'][$d['id']] = $d + ['status' => 'aktiv', 'los' => null, 'letztes_ende' => null, 'v' => $e['seq']];
-                $z['klassen'][$d['klasse']]['v'] = $e['seq'];
+                if ($d['klasse'] !== null) $z['klassen'][$d['klasse']]['v'] = $e['seq'];
                 break;
             case 'person_geaendert': $z['personen'][$d['id']] = ['v' => $e['seq']] + $d + $z['personen'][$d['id']]; break;
             case 'person_geloescht': unset($z['personen'][$d['id']]); break;

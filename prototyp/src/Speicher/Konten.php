@@ -12,6 +12,7 @@ final class Konten
         $this->db = Datei::oeffnen($pfad);
         $this->db->exec('CREATE TABLE IF NOT EXISTS konto (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE, sprache TEXT NOT NULL DEFAULT \'de\', verwaltung INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS turnier (pfad TEXT PRIMARY KEY, name TEXT NOT NULL, datum TEXT NOT NULL, angelegt INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS herkunft (pfad TEXT PRIMARY KEY REFERENCES turnier(pfad), konto TEXT NOT NULL, aus TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS sitzung (id TEXT PRIMARY KEY, schluessel TEXT NOT NULL UNIQUE, konto TEXT NOT NULL REFERENCES konto(id) ON DELETE CASCADE, turnier TEXT, rolle TEXT, matte TEXT,
                 geraet TEXT NOT NULL, quelle TEXT NOT NULL, erstellt INTEGER NOT NULL, gesehen INTEGER NOT NULL, bis INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS einladung (schluessel TEXT PRIMARY KEY, konto TEXT NOT NULL REFERENCES konto(id) ON DELETE CASCADE, turnier TEXT NOT NULL REFERENCES turnier(pfad), bis INTEGER NOT NULL, erstellt INTEGER NOT NULL, genutzt INTEGER);

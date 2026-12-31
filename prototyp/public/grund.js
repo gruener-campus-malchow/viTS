@@ -1,4 +1,6 @@
 // Zustand der Seite und gemeinsame Helfer
+// Bei jedem Push erhöhen: kleine Schritte 0.11, 0.12 …, größere Funktionen aus dem Mockup 0.2, 0.3 …
+export const VERSION = '0.1';
 export const S = {ich: null, turniere: [], pfad: null, z: null, rollen: [], live: {}, naechster: null, versatz: 0, netz: true, lang: localStorage.vitsLang || (navigator.language?.startsWith('de') ? 'de' : 'en')};
 export const D = (de, en) => S.lang === 'en' ? en : de;
 export const $ = (q, w = document) => w.querySelector(q);

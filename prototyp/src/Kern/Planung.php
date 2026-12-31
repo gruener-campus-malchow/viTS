@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace Vits\Kern;
 
-/** Was darf wann auf welche Matte? Die Mindestpause und laufende Kämpfe sind harte Grenzen. */
+/** Was darf wann auf welche Matte? Die Regenerationszeit und laufende Kämpfe sind harte Grenzen. */
 final class Planung
 {
     public const BELEGT = ['aufgerufen', 'laeuft'];
@@ -34,7 +34,7 @@ final class Planung
             $rest = self::freiAb($z, $p['id']) - $jetzt;
             if ($rest > 0) {
                 $m = sprintf('%d:%02d', intdiv((int)ceil($rest / 1000), 60), (int)ceil($rest / 1000) % 60);
-                return new Ablehnung('mindestpause', "$n hat noch $m Minuten Pause. Die Mindestpause lässt sich nicht übergehen.", "$n still has $m minutes of rest. The minimum rest cannot be skipped.");
+                return new Ablehnung('mindestpause', "$n hat noch $m Minuten Regenerationszeit. Sie lässt sich nicht übergehen.", "$n still has $m minutes of recovery time. It cannot be skipped.");
             }
         }
         return null;
